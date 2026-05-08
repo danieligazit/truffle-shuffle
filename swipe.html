@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Praline Allergen Swipe</title>
+<style>
+  :root {
+    --bg: #1a0f0a;
+    --card: #2a1810;
+    --accent: #d4a574;
+    --gold: #e8c898;
+    --text: #f5e9d8;
+    --muted: #c9b89a;
+    --yes: #4a7c4e;
+    --yes-bright: #6fa873;
+    --no: #8b3a3a;
+    --no-bright: #c66;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: Georgia, 'Times New Roman', serif;
+    background: linear-gradient(135deg, #1a0f0a 0%, #2a1810 100%);
+    color: var(--text);
+    padding: 10px;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .container {
+    max-width: 520px;
+    height: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  header {
+    text-align: center;
+    flex: 0 0 auto;
+  }
+  h1 {
+    color: var(--gold);
+    margin: 0;
+    font-weight: normal;
+    letter-spacing: 1px;
+    font-size: 16px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--card);
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    flex: 0 0 auto;
+    font-size: 13px;
+    gap: 8px;
+  }
+  .top-bar span { color: var(--gold); font-weight: bold; }
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .toggle input { cursor: pointer; }
+
+  .question {
+    background: var(--card);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    flex: 0 0 auto;
+  }
+  .question .label {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 4px;
+  }
+  .allergen-name {
+    color: var(--gold);
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+
+  .card-stack {
+    flex: 1 1 0;
+    min-height: 100px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card {
+    position: absolute;
+    inset: 0;
+    background: var(--card);
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.35s cubic-bezier(.2,.8,.2,1), opacity 0.35s;
+    will-change: transform;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .card.dragging {
+    transition: none;
+    cursor: grabbing;
+  }
+  .card.swipe-right {
+    transform: translateX(160%) rotate(20deg);
+    opacity: 0;
+  }
+  .card.swipe-left {
+    transform: translateX(-160%) rotate(-20deg);
+    opacity: 0;
+  }
+  .card-img-wrap {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0e0805;
+    position: relative;
+  }
+  .card-img-wrap img {
+    max-width: 100%;
+    max-height: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .card-name {
+    padding: 8px 12px;
+    background: rgba(0,0,0,0.4);
+    color: var(--gold);
+    font-size: 16px;
+    text-align: center;
+    border-top: 1px solid var(--accent);
+  }
+  .card-name.hidden { display: none; }
+
+  .stamp {
+    position: absolute;
+    top: 18px;
+    padding: 6px 14px;
+    border: 3px solid;
+    border-radius: 8px;
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    opacity: 0;
+    transition: opacity 0.15s;
+    pointer-events: none;
+    text-transform: uppercase;
+  }
+  .stamp.yes {
+    right: 18px;
+    color: var(--yes-bright);
+    border-color: var(--yes-bright);
+    transform: rotate(15deg);
+  }
+  .stamp.no {
+    left: 18px;
+    color: var(--no-bright);
+    border-color: var(--no-bright);
+    transform: rotate(-15deg);
+  }
+
+  .reveal {
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text);
+    display: none;
+    max-height: 35vh;
+    overflow-y: auto;
+  }
+  .reveal.show { display: block; }
+  .reveal .verdict {
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+  .reveal .verdict.correct { color: #8fd09b; }
+  .reveal .verdict.wrong { color: #e89a9a; }
+  .reveal .name-en { color: var(--gold); font-weight: bold; }
+  .reveal .name-nl {
+    color: var(--accent);
+    font-style: italic;
+    font-size: 12px;
+    margin-left: 6px;
+    opacity: 0.85;
+  }
+  .reveal .desc { margin: 4px 0 4px; }
+  .allergens {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .allergen {
+    background: #3a2418;
+    border: 1px solid var(--accent);
+    color: var(--gold);
+    padding: 2px 7px;
+    border-radius: 12px;
+    font-size: 11px;
+  }
+  .allergen.match {
+    background: var(--yes);
+    border-color: var(--yes-bright);
+    color: #fff;
+  }
+  .allergen.vegan {
+    background: #2a3818;
+    border-color: var(--yes-bright);
+    color: #b6dabb;
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border: 2px solid;
+    border-radius: 10px;
+    font-size: 16px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-no {
+    background: var(--card);
+    color: var(--no-bright);
+    border-color: var(--no-bright);
+  }
+  .btn-no:hover { background: #3a2418; }
+  .btn-yes {
+    background: var(--card);
+    color: var(--yes-bright);
+    border-color: var(--yes-bright);
+  }
+  .btn-yes:hover { background: #2a3818; }
+  .btn-next {
+    flex: 1;
+    padding: 14px;
+    background: var(--gold);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  .btn-next:hover { background: var(--accent); }
+
+  @media (max-height: 700px) {
+    header { display: none; }
+  }
+  @media (max-width: 500px) {
+    h1 { font-size: 14px; }
+    .allergen-name { font-size: 19px; }
+    .card-name { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>CARDINAL CHOCOLATERIE — ALLERGEN SWIPE</h1>
+  </header>
+
+  <div class="top-bar">
+    <div>Score: <span id="score">0</span> / <span id="total">0</span></div>
+    <div>Streak: <span id="streak">0</span></div>
+    <label class="toggle">
+      <input type="checkbox" id="show-name" checked>
+      Show name
+    </label>
+  </div>
+
+  <div class="question">
+    <div class="label">Does this praline contain</div>
+    <div class="allergen-name" id="allergen-q">…</div>
+  </div>
+
+  <div class="card-stack" id="card-stack"></div>
+
+  <div class="reveal" id="reveal">
+    <div class="verdict" id="verdict"></div>
+    <div>
+      <span class="name-en" id="name-en"></span>
+      <span class="name-nl" id="name-nl"></span>
+    </div>
+    <div class="desc" id="desc"></div>
+    <div class="allergens" id="allergens"></div>
+  </div>
+
+  <div class="controls" id="controls">
+    <button class="btn btn-no" id="btn-no">✗ NO ←</button>
+    <button class="btn btn-yes" id="btn-yes">→ YES ✓</button>
+  </div>
+</div>
+
+<script>
+const PRALINES = [{"id": "10034157650261", "name": "Malt Bonbon-Praline", "name_nl": "Mout Bonbon-Praline", "image": "7_CARDINAL_NOUGATIN_050.jpg", "description": "A soft, round ganache based on butter and rich malt chocolate. The flavor is deep and layered, with warm notes reminiscent of freshly baked bread, biscuit, and roasted grains. The texture is creamy and enveloping, with a long, earthy finish. An ode to the subtlety of malt and the comfort of pastry.", "allergens": ["Contains Gluten", "Contains Dairy"]}, {"id": "10034158502229", "name": "Raspberry Bonbon-Praline", "name_nl": "Framboos Bonbon-Praline", "image": "30_RASPBERRY_IMGL0130.jpg", "description": "A creamy, fresh ganache without cream, made with juicy, slightly tart raspberries and refined with a subtle touch of vanilla. Light, fruity, and perfectly balanced, pure elegance in a bite.", "allergens": ["Contains Dairy"]}, {"id": "10034013143381", "name": "Nougatine Bonbon-Praline", "name_nl": "Nougatine Bonbon-Praline", "image": "6_CARDINAL_NOUGATIN_044.jpg", "description": "An exceptional, crunchy texture thanks to a creamy hazelnut cream and caramelized cocoa beans in butter caramel – coarsely chopped for that perfect bite.", "allergens": ["Contains Nuts", "Contains Dairy"]}, {"id": "10034022351189", "name": "Puur² Bonbon-Praline", "name_nl": "Puur² Bonbon-Praline", "image": "17_CARDINAL_DARK_DARK_097.jpg", "description": "A velvety ganache based on cream and 72% dark chocolate, made from Criollo and Trinitario cocoa beans from South America. Pure elegance in every bite.", "allergens": ["Contains Dairy"]}, {"id": "10034011603285", "name": "Salted Butter Bonbon-Praline", "name_nl": "Gezouten Boter Bonbon-Praline", "image": "24_CARDINAL_SALTED_BUTTER_128.jpg", "description": "A unique, creamy, and rich cream of lightly toasted milk chocolate and caramelized butter with nutty notes, perfectly balanced with a touch of sea salt.", "allergens": ["Contains Dairy"]}, {"id": "10034100109653", "name": "Coffee Hazelnut Bonbon-Praline", "name_nl": "Koffie Hazelnoot Bonbon-Praline", "image": "11_CARDINAL_COFFEE_067.jpg", "description": "A soft, milky gianduja cream from Piedmont, lightly sweet and beautifully balanced with coarsely ground coffee beans with a medium to dark roast. Rich in flavor, with a firm, rough texture that makes every bite exciting.", "allergens": ["Contains Nuts", "Contains Dairy"]}, {"id": "10034179047765", "name": "Dark Gianduja & Coffee Bonbon-Praline", "name_nl": "Donkere Gianduja & Koffie Bonbon-Praline", "image": "16_CARDINAL_DARK_COFFEE_095.jpg", "description": "A rich, compact cream of 80% dark chocolate from South America and hazelnut paste from Piedmont, enriched with coarsely ground coffee beans roasted to a medium-dark profile. The texture is dense and rough, with pronounced bitterness, fruity accents, and an earthy, slightly nutty depth. A powerful experience with character.", "allergens": ["Contains Nuts", "Vegan"]}, {"id": "10034171969877", "name": "Passion Fruit Bonbon-Praline", "name_nl": "Passievrucht Bonbon-Praline", "image": "27_CARDINAL_PASSIONFRUIT_168.jpg", "description": "An airy and refreshing filling of lightly caramelized milk chocolate combined with unripe, sweet and sour passion fruit. The tropical freshness contrasts subtly with the creamy softness of the chocolate, creating a playful and invigorating flavor profile.", "allergens": ["Contains Dairy"]}, {"id": "10027840078165", "name": "Salted Caramel Milk Bonbon Praline", "name_nl": "Gezouten Karamel-Melk Bonbon-Praline", "image": "10_CARDINAL_RUM_127_e57a7466-1df8-4a57-b60f-f3bdfda39288.jpg", "description": "A soft, round ganache based on amber caramel, butter, vanilla, and a touch of sea salt for the perfect balance between sweet and salty.", "allergens": ["Contains Dairy"]}, {"id": "10039035429205", "name": "Salted Caramel Dark Bonbon Praline", "name_nl": "Gezouten Karamel-Puur Bonbon-Praline", "image": "15.jpg", "description": "A soft, round ganache based on amber caramel, butter, vanilla, and a touch of sea salt for the perfect balance between sweet and salty.", "allergens": ["Contains Dairy"]}, {"id": "10034104303957", "name": "Black Sesame Seed Bonbon Praline", "name_nl": "Zwarte Sesamzaad Bonbon-Praline", "image": "8_CARDINAL_SESAME__053.jpg", "description": "A rich, raw texture of roasted and caramelized black sesame, finely ground and blended with white chocolate. The flavor is pronounced and deep: nutty, slightly smoky, and subtly sweet. A bold composition with character and complexity for the adventurous connoisseur.", "allergens": ["Contains Dairy"]}, {"id": "10034031362389", "name": "Kokus Cream Bonbon-Praline", "name_nl": "Kokus Room Bonbon-Praline", "image": "10_CARDINAL_RUM_125_7deb5032-9b25-40e8-90f0-e9602dcda50e.jpg", "description": "A dark chocolate shell filled with a rich, creamy, and compact filling of coconut butter, white chocolate, and a subtle touch of Madagascan vanilla salt. Tropical, silky smooth, and perfectly balanced.", "allergens": ["Contains Dairy"]}, {"id": "10034168562005", "name": "Marzipan Amaretto Bonbon-Praline", "name_nl": "Marsepein Amaretto Bonbon-Praline", "image": "11.jpg", "description": "A rich, compact cream based on Spanish almond marzipan, Italian amaretto, and vanilla. The taste is full and floral, with pronounced notes of bitter almond and cherry kernel, a harmonious combination of sweet warmth and subtle bitterness.", "allergens": ["Contains Alcohol", "Contains Nuts", "Vegan"]}, {"id": "10034107908437", "name": "Mousse Praline Bonbon-Praline", "name_nl": "Mousse Praliné Bonbon-Praline", "image": "10_CARDINAL_RUM_111_0ea0d680-7dfc-4fe3-be58-07a9961d76b0.jpg", "description": "A rich and compact hazelnut mousse, made from carefully roasted and caramelized Italian hazelnuts. The deep nutty flavor flows seamlessly into a refined dark chocolate finish.", "allergens": ["Contains Nuts", "Contains Dairy"]}, {"id": "10034155716949", "name": "Olive oil & lime Bonbon-Praline", "name_nl": "Olijfolie & limoen Bonbon-Praline", "image": "33_CARDINAL_OLIVE_OIL_157.jpg", "description": "A special, dairy-free cream with a unique texture, based on water and extra virgin olive oil with a distinct herbal and green note. Fragranced with lime zest that provides a refreshing, light finish. Surprisingly pure and refined.", "allergens": ["Vegan"]}, {"id": "10034028020053", "name": "Pistachio Cream Bonbon-Praline", "name_nl": "Pistache Room Bonbon-Praline", "image": "4_CARDINAL_MARZIPA_FISTUK_035.jpg", "description": "A rich, smooth cream made from Italian almonds and pistachios, refined with aged rum and amaretto for a warm, nutty finish.", "allergens": ["Contains Alcohol", "Contains Nuts", "Contains Dairy"]}, {"id": "10034169741653", "name": "Pistachio Marzipan Bonbon-Praline", "name_nl": "Pistache Marsepein Bonbon-Praline", "image": "10.jpg", "description": "A rich marzipan cream, prepared with Spanish almonds and pistachios. Enriched with Italian amaretto, aged dark rum, vanilla, and fragrant orange blossom. Intense and layered in flavor: nutty, floral, and subtly spicy, with a soft, velvety texture.", "allergens": ["Contains Alcohol", "Contains Nuts", "Vegan"]}, {"id": "10034177507669", "name": "Red Grapefruit Praline Bonbon-Praline", "name_nl": "Rode Grapefruit Praliné Bonbon-Praline", "image": "12_CARDINAL_GRAPEFRUIT_081.jpg", "description": "A silky-smooth praline of Piedmont hazelnuts, finely ground and blended with creamy milk chocolate. The addition of grated red grapefruit subtly breaks the sweetness and adds a fresh, bitter-fruity touch. The taste is rich, creamy, earthy, and elegantly perfumed, a refined balance between nut and citrus.", "allergens": ["Contains Nuts", "Contains Dairy"]}, {"id": "10034179670357", "name": "Orange Gianduja Bonbon-Praline", "name_nl": "Sinaasappel Gianduja Bonbon-Praline", "image": "18_CARDINAL_GIANDOJA_TAPUZ_101.jpg", "description": "A velvety milk chocolate filling with deep cocoa notes, combined with Italian hazelnuts in a dark roast. Subtly perfumed with grated orange peel for an elegant, fresh undertone. The taste is rich, nutty, and refined aromatic, a classic combination with a citrus accent.", "allergens": ["Contains Nuts", "Contains Dairy"]}, {"id": "10034184782165", "name": "Triple Sec Bonbon-Praline", "name_nl": "Triple Sec Bonbon-Praline", "image": "13.jpg", "description": "A light, whipped butter ganache with soft caramel nuances, richly perfumed with Italian triple sec, a refined orange liqueur. The texture is silky smooth and creamy, with a delicate balance between citrus aroma, sweetness, and milky warmth.", "allergens": ["Contains Alcohol", "Contains Dairy"]}, {"id": "10034173051221", "name": "Yogurt Bonbon-Praline", "name_nl": "Yoghurt Bonbon-Praline", "image": "28_CARDINAL_VANIL_165.jpg", "description": "A rich and compact filling that combines intense white chocolate with soft, sweet almond purée and freeze-dried sour yogurt. The yogurt adds a fresh, slightly tart touch that brightens the whole and brings it into beautiful balance. Layered, creamy, and surprisingly refreshing.", "allergens": ["Contains Nuts", "Contains Dairy"]}, {"id": "10034096800085", "name": "Blackcurrant and Lavender Bonbon-Praline", "name_nl": "Zwarte Bes en Lavender Bonbon-Praline", "image": "9_CARDINAL_KASIS_LAVENDER_058.jpg", "description": "A velvety ganache with a deep purple color, flavored with blackcurrant (a French berry with a fresh, woody bite) and lavender from Provence. Elegantly fruity and floral, a true sensation for the nose and tongue.", "allergens": ["Contains Dairy"]}, {"id": "10035738444117", "name": "Rose Bonbon-Praline", "name_nl": "Rozen Bonbon-Praline", "image": "9.jpg", "description": "A ganache of light, caramel milk chocolate refined with an infusion of young rose blossoms. The taste is pure, floral, and nuanced, with a subtle, natural rose note that comes beautifully to life against the creamy background of the chocolate.", "allergens": ["Contains Dairy"]}, {"id": "10034176754005", "name": "Burnt Caramel-Milk Bonbon-Praline", "name_nl": "Gebrande Karamel-Melk Bonbon-Praline", "image": "4.jpg", "description": "A smooth, creamy filling that strikes a balance between two opposing caramels: deeply burnt, bittersweet caramel and light, sweet caramel. Refinedly rounded off with subtle notes of vanilla from Madagascar. A harmonious interplay of intensity and softness.", "allergens": ["Contains Dairy"]}, {"id": "10034251039061", "name": "Burnt Caramel-Pure Bonbon-Praline", "name_nl": "Gebrande Karamel-Puur Bonbon-Praline", "image": "5.jpg", "description": "A smooth, creamy filling that strikes a balance between two opposing caramels: deeply burnt, bittersweet caramel and light, sweet caramel. Refinedly rounded off with subtle notes of vanilla from Madagascar. A harmonious interplay of intensity and softness.", "allergens": ["Contains Dairy"]}, {"id": "10027841913173", "name": "Tonka Milk Bonbon Praline", "name_nl": "Tonka-Melk Bonbon-Praline", "image": "17.jpg", "description": "A light ganache of milk chocolate and cream, infused with South American tonka beans. The taste is elegantly perfumed with notes of bitter almond, vanilla, and a hint of cinnamon. Available in both milk and dark chocolate coating, warm, mysterious, and seductive.", "allergens": ["Contains Dairy"]}, {"id": "10034671649109", "name": "Tonka Pure Bonbon Praline", "name_nl": "Tonka-Puur Bonbon-Praline", "image": "16.jpg", "description": "A light ganache of dark chocolate and cream, infused with South American tonka beans. The taste is elegantly perfumed with notes of bitter almond, vanilla, and a hint of cinnamon. Available in both milk and dark chocolate coating, warm, mysterious, and seductive.", "allergens": ["Contains Dairy"]}, {"id": "10034162041173", "name": "Dulcey buckwheat Bonbon-Praline", "name_nl": "Dulcey boekweit Bonbon-Praline", "image": "29_DULCE_KOSEMET_IMGL0128.jpg", "description": "A creamy praline filling of caramelized Romana hazelnuts, ground into a silky smooth paste, combined with buckwheat that has been slowly and deeply toasted in butter and sea salt. Encased in caramelized white chocolate with pronounced toffee and butter notes. A rich and crunchy mouthfeel with hints of various caramel tones, nuttiness, and earthy accents, a true symphony of flavors.", "allergens": ["Contains Gluten", "Contains Nuts", "Contains Dairy"]}, {"id": "10034152669525", "name": "Praline & Coconut-Milk Bonbon-Praline", "name_nl": "Praliné & Kokusnoot-Melk Bonbon-Praline", "image": "6.jpg", "description": "A silky-smooth praline cream of roasted Romana hazelnuts in caramel, combined with crunchy, deep-roasted coconut flakes and fine pieces of butter waffle. A rich, layered praline with a tropical touch and surprising texture.", "allergens": ["Contains Gluten", "Contains Nuts", "Contains Dairy"]}, {"id": "10034257625429", "name": "Praline & Dark Coconut Bonbon Praline", "name_nl": "Praliné & Kokusnoot-Puur Bonbon-Praline", "image": "7.jpg", "description": "A silky-smooth praline cream of roasted Romana hazelnuts in caramel, combined with crunchy, deep-roasted coconut flakes and fine pieces of butter waffle. A rich, layered praline with a tropical touch and surprising texture.", "allergens": ["Contains Gluten", "Contains Nuts", "Contains Dairy"]}, {"id": "10034103189845", "name": "Amaretto Mousse Bonbon-Praline", "name_nl": "Amaretto Mousse Bonbon-Praline", "image": "26_CARDINAL_AMARETTO_137.jpg", "description": "A light yet rich dark chocolate ganache, made from aromatic cocoa beans from South America, with a pronounced presence of amaretto. The long finish reveals notes of apricot kernels and cherry stone fruit. Intense enjoyment with an Italian twist.", "allergens": ["Contains Alcohol", "Contains Dairy"]}, {"id": "10034167939413", "name": "Strawberry & Vanilla Bonbon-Praline", "name_nl": "Aardbei & vanille Bonbon-Praline", "image": "26_CARDINAL_TUT_VANIL_136_17312538-6a22-4777-ac05-a20b1b675df3.jpg", "description": "A unique, fruity, and refreshing coating of cocoa butter, sugar, and freeze-dried strawberries. The filling consists of creamy white chocolate, rich in milk and flavored with fine vanilla from Madagascar. An elegant balance between fresh berries and silky sweetness.", "allergens": ["Contains Dairy"]}, {"id": "10034364186965", "name": "Pecan Butter Bonbon-Praline", "name_nl": "Pecan Boter Bonbon-Praline", "image": "22_CARDINAL_PECAN_116.jpg", "description": "Deep-roasted pecan butter with a hint of salt, combined with creamy caramel milk chocolate that beautifully balances the intensity. Earthy, full-bodied, and surprisingly refined.", "allergens": ["Contains Nuts", "Contains Dairy"]}, {"id": "10038837150037", "name": "Gianduja Crunch-Milk Bonbon-Praline", "name_nl": "Gianduja Crunch-Melk Bonbon-Praline", "image": "2_3b6b89dd-8f0c-4cbf-82ee-a3be294b9e37.jpg", "description": "A silky smooth cream of chocolate and caramelized Romana hazelnuts, creamy and full of flavor. In the heart, you will find crunchy chocolate pearls with a light wafer core, a perfect combination of softness and crunch.", "allergens": ["Contains Gluten", "Contains Nuts", "Contains Dairy"]}, {"id": "10034092179797", "name": "Gianduja Crunch-Pure Bonbon-Praline", "name_nl": "Gianduja Crunch-Puur Bonbon-Praline", "image": "1_07333458-603a-450b-9d95-185baa80b004.jpg", "description": "A silky smooth cream of chocolate and caramelized Romana hazelnuts, creamy and full of flavor. In the heart, you will find crunchy chocolate pearls with a light wafer core, a perfect combination of softness and crunch.", "allergens": ["Contains Gluten", "Contains Nuts", "Contains Dairy"]}, {"id": "10034178261333", "name": "Crème brûlée Bonbon-Praline", "name_nl": "Crème brûlée Bonbon-Praline", "image": "31_CARDINAL_CREME_BRULE_149.jpg", "description": "A rich ganache of white chocolate and cream infusion, flavored with real vanilla pods from Madagascar. Encased in white chocolate enriched with pieces of caramel in both light and dark tones. The texture is silky smooth and creamy, with deep milk notes and a pronounced vanilla aroma, perfectly balanced with the subtle crunch of the caramel.", "allergens": ["Contains Dairy"]}, {"id": "10027841323349", "name": "Whiskey Bonbon-Praline", "name_nl": "Whiskey Bonbon-Praline", "image": "23_CARDINAL_WHISKEY_124_ea360392-e4ac-4ea1-beec-0123af4f60ba.jpg", "description": "A cream-free ganache based on smoked Scotch whisky and dark chocolate from South American cocoa beans. The texture is velvety smooth, with a pronounced, defined character: intense, powerful, and clear in its flavor expression. A fiery encounter between smoke, cocoa, and craftsmanship.", "allergens": ["Contains Alcohol", "Contains Nuts", "Vegan"]}, {"id": "10034181243221", "name": "Speculaas Bonbon-Praline", "name_nl": "Speculaas Bonbon-Praline", "image": "29_HONEY_SPICE.jpg", "description": "A velvety dark chocolate ganache, sweetened with spiced honey and warmed with a blend of spices: ginger, cinnamon, cardamom, vanilla, clove, and anise. The texture is rich and creamy, the flavor intense and layered, a balanced harmony between bitterness, sweetness, and oriental warmth.", "allergens": ["Contains Dairy"]}, {"id": "10034008883541", "name": "Gianduja Pure Bonbon Praline", "name_nl": "Gianduja-Puur Bonbon-Praline", "image": "5_CARDINAL_GIANDOJA_039.jpg", "description": "A creamy filling based on 80% dark chocolate from South America and hazelnut praline from Piedmont. A rich, full texture with pronounced bitterness and fruity undertones.", "allergens": ["Contains Nuts", "Vegan"]}, {"id": "10027842535765", "name": "Dark Rum Mousse Bonbon-Praline", "name_nl": "Donkere Rum Mousse Bonbon-Praline", "image": "10_CARDINAL_RUM_061.jpg", "description": "A light milk chocolate mousse with refined notes of caramel and vanilla, enriched with a splash of aged dark rum. An elegant treat with a warm twist.", "allergens": ["Contains Alcohol", "Contains Dairy"]}, {"id": "10034102567253", "name": "Almond Cream & Orange Blossom Bonbon-Praline", "name_nl": "Amandel Creme & Oranjeblloesem Bonbon-Praline", "image": "14_CARDINAL_NEROLI_090.jpg", "description": "A heavy, robust dark chocolate ganache, enriched with rich Spanish marzipan and subtly perfumed with the fragrant blossom of bitter oranges. A powerful praline with a Mediterranean edge and a rugged heart.", "allergens": ["Contains Nuts", "Contains Dairy"]}, {"id": "10034183700821", "name": "Berries and Violets Bonbon-Praline", "name_nl": "Bessen en Viooltjes Bonbon-Praline", "image": "8.jpg", "description": "Ganache based on red fruits: raspberry, blackcurrant, and tart cherries, subtly perfumed with violet blossom. The texture is creamy and light, while the taste remains lively and fruity, with floral nuances that add elegant depth. A fresh and perfumed composition with bright acidity and a delicate finish.", "allergens": ["Contains Dairy"]}, {"id": "10034154438997", "name": "Pink Peppercorn Bonbon Praline", "name_nl": "Roze Peperkorrel Bonbon-Praline", "image": "33_CARDINAL_PINK_PEPPER_155.jpg", "description": "An intense dark chocolate ganache, made from characteristic South American cocoa and cream, cooked with pink peppercorns for a pronounced flavor profile. The flavors are floral and fruity, with a delicate, characteristic spiciness in the finish.", "allergens": ["Contains Dairy"]}, {"id": "10034170855765", "name": "Almond Butter Bonbon-Praline", "name_nl": "Amandel Boter Bonbon-Praline", "image": "25_CARDINAL_ALMOND_BUTTER_135.jpg", "description": "A smooth, intense cream of sweet and bitter almonds, combined with dark chocolate. The long finish reveals subtle notes of apricot kernels, for a layered, slightly earthy and aromatic experience.", "allergens": ["Contains Nuts", "Vegan"]}, {"id": "10034174198101", "name": "Almond Praline Bonbon Praline", "name_nl": "Amandel Praliné Bonbon-Praline", "image": "13_CARDINAL_X_083.jpg", "description": "An artisanal almond praline based on amber caramel and roasted Sicilian almonds, with a subtle touch of sea salt and vanilla. The texture is rich and slightly coarse, for a pure, earthy, and authentic taste experience.", "allergens": ["Contains Nuts", "Contains Dairy"]}, {"id": "10034181800277", "name": "Bergamot Bonbon-Praline", "name_nl": "Bergamot Bonbon-Praline", "image": "34_CARDINAL_BERGAMOT_159.jpg", "description": "A ganache inspired by Earl Grey tea and warm milk. Soft and round in flavor, with a sweet, floral, and aromatic expression. The fragrant essence of grated bergamot comes through beautifully, subtly rounded off with creamy milk notes and a hint of caramel. An elegant, balanced composition between citrus, floral notes, and comfort.", "allergens": ["Contains Dairy"]}, {"id": "10034015076693", "name": "Araguani 72% Bonbon-Praline", "name_nl": "Araguani 72% Bonbon-Praline", "image": "3_CARDINAL_MARIR_72_023.jpg", "description": "A creamy ganache of 72% dark chocolate, made from rare cocoa beans from Venezuela. Enriched with brown sugar for a deep, earthy, and fruity flavor. With a long, elegant finish.", "allergens": ["Contains Dairy"]}, {"id": "10034166726997", "name": "Cherry Bonbon-Praline", "name_nl": "Kers Bonbon-Praline", "image": "31_CARDINAL_SHERRY_146.jpg", "description": "A tart Wisnia sour cherry is macerated in cherry brandy liqueur and incorporated into a creamless ganache based on Maraska cherry liqueur, aged in oak barrels. The flavors are intense, fruity, and spicy, with warm woody notes and a long, slightly alcoholic finish. A praline with a mature character.", "allergens": ["Contains Alcohol", "Vegan"]}, {"id": "10034174689621", "name": "Cinnamon Bonbon-Praline", "name_nl": "Kaneel Bonbon-Praline", "image": "19_CARDINAL_CINAMON_103.jpg", "description": "A ganache of light, caramel milk chocolate based on a cream infusion with cinnamon. The taste is soft, creamy, and subtly spiced, perfectly balanced between sweetness and spicy warmth.", "allergens": ["Contains Dairy"]}, {"id": "10034033164629", "name": "Campari & Orange Bonbon-Praline", "name_nl": "Campari & Sinaasappel Bonbon-Praline", "image": "32_CARDINAL_CAMPARI_152.jpg", "description": "A creamy ganache based on young, fresh oranges and a generous splash of Campari liqueur. A harmonious balance between the bitterness of pure cocoa and the spicy bitters of Campari, rounded off with vibrant citrus nuances.", "allergens": ["Contains Alcohol", "Contains Nuts", "Contains Dairy"]}, {"id": "10034185175381", "name": "Cognac Truffle Bonbon-Praline", "name_nl": "Cognac Truffel Bonbon-Praline", "image": "12.jpg", "description": "A light ganache based on whipped butter and VSOP cognac. The texture is soft and creamy, while the cognac is clearly present with its deep, warming aromas. A distinct, mature flavour profile with rich notes of oak, dried fruit, and subtle caramel.", "allergens": ["Contains Alcohol", "Contains Dairy"]}, {"id": "10035736478037", "name": "Calamansi Bonbon-Praline", "name_nl": "Calamansi Bonbon-Praline", "image": "35_CARDINAL_CLEMECY_161.jpg", "description": "A cream-free ganache based on calamansi juice, an aromatic, lime-like citrus fruit from Southeast Asia. Fresh, invigorating, and citrus-intensive, with a sharp balance between bitterness and pronounced acidity. The taste is lively, floral, and powerful, an invigorating explosion from the tropics.", "allergens": ["Contains Dairy"]}, {"id": "10034164007253", "name": "Raspberry & Praline Bonbon-Praline", "name_nl": "Framboos & Praliné Bonbon-Praline", "image": "2_CARDINAL_PRALINE_PETEL_021.jpg", "description": "A creamy Italian hazelnut praline enriched with crunchy flakes of thin butter waffle and pieces of freeze-dried raspberry. The texture is crisp and lively, while the taste remains deep and nutty, refreshed by the subtle acidity of the fruit. A luxurious and surprisingly refreshing composition.", "allergens": ["Contains Gluten", "Contains Nuts", "Contains Dairy"]}, {"id": "10034175770965", "name": "Champagne & Strawberry Bonbon-Praline", "name_nl": "Marc de Champgne & Aardbei Bonbon-Praline", "image": "27_CHAMPAGNE_TUT_IMGL0123.jpg", "description": "A light white chocolate mousse, perfumed with vanilla from Madagascar and refined Marc de Champagne, a grape brandy from the Champagne region. Encased in a fruity chocolate based on freeze-dried strawberries. Elegant, refreshing, and lightly alcoholic, with a sparkling finish.", "allergens": ["Contains Alcohol", "Contains Dairy"]}, {"id": "10278199198037", "name": "Mango and Passion Fruit Bonbon-Praline", "name_nl": "Mango en Passievrucht Bonbon-Praline", "image": "SITE02.jpg", "description": "Creamy, smooth, and lightly caramelized milk chocolate that combines the fresh, tingling taste of passion fruit with the balanced, delicate sweetness of mango.", "allergens": ["Contains Dairy"]}, {"id": "10371604152661", "name": "Caramelized Pistachio Milk Bonbon Praline", "name_nl": "Gekarameliseerde Pistache-Melk Bonbon-Praline", "image": "SITE05.jpg", "description": "An artisanal pistachio cream with a crunchy texture, enriched with caramelized and coarsely ground nuts. The taste is deep and refined, with warm, roasted notes that create an elegant and characterful experience.", "allergens": ["Contains Nuts", "Contains Dairy"]}, {"id": "10382963671381", "name": "Caramelized Dark Pistachio Bonbon Praline", "name_nl": "Gekarameliseerde Pistache-Puur Bonbon-Praline", "image": "SITE01N.jpg", "description": "An artisanal pistachio cream with a crunchy texture, enriched with caramelized and coarsely ground nuts. The taste is deep and refined, with warm, roasted notes that create an elegant and characterful experience.", "allergens": ["Contains Nuts", "Vegan"]}, {"id": "10371618603349", "name": "Waffle Lime Bonbon-Praline", "name_nl": "Wafel Lime Bonbon-Praline", "image": "SITE04N.jpg", "description": "A refined hazelnut cream based on roasted Piedmontese nuts in caramel, complemented by brittle wafer pieces and lime candies. The texture offers creaminess with crunchy and fresh accents, for a playful balance of sweet, nutty, and subtle citrus in a luxurious taste experience.", "allergens": ["Contains Nuts", "Contains Dairy"]}, {"id": "10371631972693", "name": "Pecan Maple Bonbon-Praline", "name_nl": "Pecan Maple Bonbon-Praline", "image": "SITE03N2.jpg", "description": "A rich cream of roasted pecans with smoked salt and maple syrup, coated in almond-based chocolate. The texture combines creaminess with subtle nutty accents, for a warm and authentically caramel-like taste experience.", "allergens": ["Contains Nuts", "Vegan"]}];
+
+const ALLERGENS = ["Contains Nuts", "Contains Dairy", "Contains Gluten", "Contains Alcohol", "Vegan"];
+const IMG_DIR = "images/";
+
+let pralines = PRALINES;
+let current = null;
+let currentAllergen = null;
+let score = 0;
+let total = 0;
+let streak = 0;
+let answered = false;
+let history = [];
+let cardEl = null;
+let cardStamps = null;
+let lastChoice = null;
+let showName = true;
+
+function displayName(n) {
+  return n.replace(/\s*Bonbon[-\s]?Praline\s*$/i, '').trim();
+}
+
+function newRound() {
+  // animate previous card off-screen first, if any
+  if (cardEl && lastChoice !== null) {
+    const old = cardEl;
+    old.classList.add(lastChoice ? 'swipe-right' : 'swipe-left');
+    setTimeout(() => old.remove(), 350);
+  }
+  cardEl = null;
+  cardStamps = null;
+  lastChoice = null;
+
+  answered = false;
+  document.getElementById('reveal').classList.remove('show');
+  // restore controls
+  const ctrl = document.getElementById('controls');
+  ctrl.innerHTML = '';
+  const btnNo = document.createElement('button');
+  btnNo.className = 'btn btn-no'; btnNo.id = 'btn-no'; btnNo.textContent = '✗ NO ←';
+  btnNo.onclick = () => answer(false);
+  const btnYes = document.createElement('button');
+  btnYes.className = 'btn btn-yes'; btnYes.id = 'btn-yes'; btnYes.textContent = '→ YES ✓';
+  btnYes.onclick = () => answer(true);
+  ctrl.appendChild(btnNo);
+  ctrl.appendChild(btnYes);
+
+  // pick praline avoiding repeats
+  const available = pralines.filter(p => !history.includes(p.id));
+  current = available[Math.floor(Math.random() * available.length)];
+  history.push(current.id);
+  if (history.length > Math.min(15, pralines.length - 4)) history.shift();
+
+  // pick a random allergen
+  currentAllergen = ALLERGENS[Math.floor(Math.random() * ALLERGENS.length)];
+  document.getElementById('allergen-q').textContent = currentAllergen;
+
+  buildCard();
+}
+
+function buildCard() {
+  const stack = document.getElementById('card-stack');
+  stack.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  const imgWrap = document.createElement('div');
+  imgWrap.className = 'card-img-wrap';
+  const img = document.createElement('img');
+  img.src = IMG_DIR + current.image;
+  img.alt = displayName(current.name);
+  imgWrap.appendChild(img);
+
+  const stampYes = document.createElement('div');
+  stampYes.className = 'stamp yes';
+  stampYes.textContent = 'YES';
+  imgWrap.appendChild(stampYes);
+  const stampNo = document.createElement('div');
+  stampNo.className = 'stamp no';
+  stampNo.textContent = 'NO';
+  imgWrap.appendChild(stampNo);
+
+  const nameEl = document.createElement('div');
+  nameEl.className = 'card-name' + (showName ? '' : ' hidden');
+  nameEl.textContent = displayName(current.name);
+
+  card.appendChild(imgWrap);
+  card.appendChild(nameEl);
+  stack.appendChild(card);
+  cardEl = card;
+  cardStamps = { yes: stampYes, no: stampNo };
+
+  attachDrag(card, stampYes, stampNo);
+}
+
+function attachDrag(card, stampYes, stampNo) {
+  let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false;
+
+  function onDown(e) {
+    if (answered) return;
+    dragging = true;
+    card.classList.add('dragging');
+    const p = e.touches ? e.touches[0] : e;
+    startX = p.clientX; startY = p.clientY;
+  }
+  function onMove(e) {
+    if (!dragging) return;
+    const p = e.touches ? e.touches[0] : e;
+    dx = p.clientX - startX;
+    dy = p.clientY - startY;
+    const rot = dx * 0.08;
+    card.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
+    const t = Math.min(Math.abs(dx) / 100, 1);
+    if (dx > 0) { stampYes.style.opacity = t; stampNo.style.opacity = 0; }
+    else { stampNo.style.opacity = t; stampYes.style.opacity = 0; }
+  }
+  function onUp() {
+    if (!dragging) return;
+    dragging = false;
+    card.classList.remove('dragging');
+    if (Math.abs(dx) > 110) {
+      const yes = dx > 0;
+      // snap back to center; stamp stays visible via answer()
+      card.style.transform = '';
+      answer(yes);
+    } else {
+      card.style.transform = '';
+      stampYes.style.opacity = 0;
+      stampNo.style.opacity = 0;
+    }
+  }
+
+  card.addEventListener('mousedown', onDown);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+  card.addEventListener('touchstart', onDown, { passive: true });
+  card.addEventListener('touchmove', onMove, { passive: true });
+  card.addEventListener('touchend', onUp);
+}
+
+function answer(userSaysYes) {
+  if (answered) return;
+  answered = true;
+  total++;
+
+  const actuallyYes = (current.allergens || []).includes(currentAllergen);
+  const isCorrect = userSaysYes === actuallyYes;
+
+  if (isCorrect) { score++; streak++; }
+  else { streak = 0; }
+
+  document.getElementById('score').textContent = score;
+  document.getElementById('total').textContent = total;
+  document.getElementById('streak').textContent = streak;
+
+  // keep card in place; pin the chosen stamp at full opacity for the reveal phase
+  lastChoice = userSaysYes;
+  if (cardStamps) {
+    cardStamps.yes.style.opacity = userSaysYes ? 1 : 0;
+    cardStamps.no.style.opacity  = userSaysYes ? 0 : 1;
+  }
+  if (cardEl) cardEl.style.transform = '';
+
+  // populate reveal
+  const verdict = document.getElementById('verdict');
+  let msg;
+  if (isCorrect) {
+    msg = userSaysYes
+      ? '✓ Correct — yes, contains ' + stripContains(currentAllergen)
+      : '✓ Correct — no ' + stripContains(currentAllergen).toLowerCase();
+  } else {
+    msg = actuallyYes
+      ? '✗ Actually yes — it does contain ' + stripContains(currentAllergen).toLowerCase()
+      : '✗ Actually no — no ' + stripContains(currentAllergen).toLowerCase();
+  }
+  verdict.textContent = msg;
+  verdict.className = 'verdict ' + (isCorrect ? 'correct' : 'wrong');
+
+  document.getElementById('name-en').textContent = displayName(current.name);
+  const nlEl = document.getElementById('name-nl');
+  const nlClean = current.name_nl ? displayName(current.name_nl) : '';
+  nlEl.textContent = (nlClean && nlClean !== displayName(current.name)) ? '(' + nlClean + ')' : '';
+
+  document.getElementById('desc').textContent = current.description || '';
+
+  const allEl = document.getElementById('allergens');
+  allEl.innerHTML = '';
+  (current.allergens || []).forEach(a => {
+    const tag = document.createElement('span');
+    let cls = 'allergen';
+    if (/vegan/i.test(a)) cls += ' vegan';
+    if (a === currentAllergen) cls += ' match';
+    tag.className = cls;
+    tag.textContent = a;
+    allEl.appendChild(tag);
+  });
+
+  document.getElementById('reveal').classList.add('show');
+
+  // swap controls to single Next button
+  const ctrl = document.getElementById('controls');
+  ctrl.innerHTML = '';
+  const btnNext = document.createElement('button');
+  btnNext.className = 'btn-next';
+  btnNext.textContent = 'Next →';
+  btnNext.onclick = newRound;
+  ctrl.appendChild(btnNext);
+}
+
+function stripContains(s) {
+  return s.replace(/^Contains\s+/i, '');
+}
+
+document.getElementById('show-name').addEventListener('change', e => {
+  showName = e.target.checked;
+  document.querySelectorAll('.card-name').forEach(el => {
+    el.classList.toggle('hidden', !showName);
+  });
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' && !answered) answer(true);
+  else if (e.key === 'ArrowLeft' && !answered) answer(false);
+  else if ((e.key === 'Enter' || e.key === ' ') && answered) {
+    e.preventDefault();
+    newRound();
+  }
+});
+
+newRound();
+</script>
+</body>
+</html>

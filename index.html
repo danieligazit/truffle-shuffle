@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Truffle Shuffle — Cardinal Praline Memory Games</title>
+<style>
+  :root {
+    --bg: #1a0f0a;
+    --card: #2a1810;
+    --accent: #d4a574;
+    --gold: #e8c898;
+    --text: #f5e9d8;
+    --muted: #c9b89a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: Georgia, 'Times New Roman', serif;
+    background: linear-gradient(135deg, #1a0f0a 0%, #2a1810 100%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    max-width: 640px;
+    width: 100%;
+    text-align: center;
+  }
+  h1 {
+    color: var(--gold);
+    font-weight: normal;
+    letter-spacing: 3px;
+    font-size: 32px;
+    margin: 0 0 6px;
+  }
+  .tagline {
+    color: var(--accent);
+    font-size: 14px;
+    opacity: 0.9;
+    margin-bottom: 36px;
+    letter-spacing: 1px;
+  }
+  .games {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .game-card {
+    background: var(--card);
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+    padding: 28px 22px;
+    color: var(--text);
+    text-decoration: none;
+    transition: transform 0.2s, border-color 0.2s, background 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .game-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--gold);
+    background: #3a2418;
+  }
+  .game-icon {
+    font-size: 48px;
+    line-height: 1;
+  }
+  .game-title {
+    color: var(--gold);
+    font-size: 22px;
+    letter-spacing: 1px;
+  }
+  .game-desc {
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  footer {
+    margin-top: 36px;
+    color: var(--muted);
+    font-size: 12px;
+    opacity: 0.7;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  @media (max-width: 500px) {
+    h1 { font-size: 24px; letter-spacing: 2px; }
+    .games { grid-template-columns: 1fr; }
+    .game-card { padding: 22px 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>TRUFFLE SHUFFLE</h1>
+  <div class="tagline">Cardinal Chocolaterie · Praline Memory Games</div>
+
+  <div class="games">
+    <a class="game-card" href="trivia.html">
+      <div class="game-icon">🍫</div>
+      <div class="game-title">Name That Praline</div>
+      <div class="game-desc">See a praline. Pick its name from four options. Reveals description and allergens.</div>
+    </a>
+    <a class="game-card" href="swipe.html">
+      <div class="game-icon">👈👉</div>
+      <div class="game-title">Allergen Swipe</div>
+      <div class="game-desc">Swipe right if the praline contains the shown allergen, left if not.</div>
+    </a>
+  </div>
+
+  <footer>
+    Data parsed from <a href="https://cardinal-chocolaterie.nl" target="_blank" rel="noopener">cardinal-chocolaterie.nl</a>
+  </footer>
+</div>
+</body>
+</html>
